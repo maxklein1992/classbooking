@@ -7,6 +7,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
@@ -17,9 +18,14 @@ export class RegisterDto {
   @IsEmail()
   email: string;
 
-  @ApiProperty({ example: 'password123', minLength: 6 })
+  @ApiProperty({ example: 'Sterk-Wachtwoord1', minLength: 10 })
   @IsString()
-  @MinLength(6)
+  @MinLength(10)
+  @MaxLength(72) // bcrypt negeert tekens voorbij 72 bytes
+  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/, {
+    message:
+      'Wachtwoord moet minstens één kleine letter, één hoofdletter en één cijfer bevatten',
+  })
   password: string;
 
   @ApiProperty({ example: 'Max' })
