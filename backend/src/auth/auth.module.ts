@@ -6,6 +6,7 @@ import { UsersModule } from '../users/users.module';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { assertJwtSecret } from './jwt-secret.util';
 
 @Module({
   imports: [
@@ -15,7 +16,10 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        secret: config.get<string>('JWT_SECRET'),
+        secret: assertJwtSecret(
+          config.get<string>('JWT_SECRET'),
+          config.get<string>('NODE_ENV') === 'production',
+        ),
         signOptions: { expiresIn: '7d' },
       }),
     }),
