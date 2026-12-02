@@ -11,11 +11,14 @@ function daysFromNow(days: number, hour: number): Date {
 }
 
 async function main() {
-  const passwordHash = await bcrypt.hash('password123', 10);
+  // Sterker demo-wachtwoord i.p.v. het oude, te zwakke 'password123'.
+  // Dankzij `update: { passwordHash }` roteert her-seeden ook bestaande
+  // demo-accounts naar dit wachtwoord.
+  const passwordHash = await bcrypt.hash('Demo-Classbooking-2026', 10);
 
   const trainer = await prisma.user.upsert({
     where: { email: 'trainer@demo.com' },
-    update: {},
+    update: { passwordHash },
     create: {
       email: 'trainer@demo.com',
       name: 'Demo Trainer',
@@ -26,7 +29,7 @@ async function main() {
 
   await prisma.user.upsert({
     where: { email: 'user@demo.com' },
-    update: {},
+    update: { passwordHash },
     create: {
       email: 'user@demo.com',
       name: 'Demo User',
