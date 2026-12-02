@@ -31,15 +31,20 @@ async function bootstrap() {
     credentials: true,
   });
 
-  const config = new DocumentBuilder()
-    .setTitle('classbooking API')
-    .setDescription('API for the classbooking application')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
+  // Swagger/OpenAPI alleen buiten productie. In productie zou /api/docs de
+  // complete API-blauwdruk (alle endpoints + schema's) publiek weggeven, wat
+  // een aanvaller onnodig op weg helpt.
+  if (process.env.NODE_ENV !== 'production') {
+    const config = new DocumentBuilder()
+      .setTitle('classbooking API')
+      .setDescription('API for the classbooking application')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document);
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   const port = process.env.PORT ?? 3001;
   await app.listen(port);
