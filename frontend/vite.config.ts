@@ -6,7 +6,8 @@ import react from '@vitejs/plugin-react'
 // gezet. X-Frame-Options voor oudere browsers, frame-ancestors voor moderne.
 const securityHeaders = {
   'X-Frame-Options': 'DENY',
-  'Content-Security-Policy': "frame-ancestors 'none'",
+  'Content-Security-Policy':
+    "frame-ancestors 'none'; connect-src 'self' http://localhost:3001 ws://localhost:3000",
 }
 
 export default defineConfig({
