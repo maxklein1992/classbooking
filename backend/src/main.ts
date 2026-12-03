@@ -3,10 +3,20 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { json, urlencoded } from 'express';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  // Veilige HTTP-headers (clickjacking, MIME-sniffing, HSTS, verbergt
+  // X-Powered-By, enz.). crossOriginResourcePolicy op 'cross-origin' omdat de
+  // API door een aparte frontend-origin (Vercel / localhost:3000) wordt gebruikt.
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
 
   // Achter de nginx-proxy: vertrouw X-Forwarded-For zodat rate-limiting het
   // echte client-IP ziet i.p.v. dat van de proxy.
