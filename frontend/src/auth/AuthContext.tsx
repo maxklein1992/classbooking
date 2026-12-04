@@ -6,13 +6,23 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { getMe, login as apiLogin, register as apiRegister } from '../api/auth'
+import {
+  getMe,
+  login as apiLogin,
+  logout as apiLogout,
+  register as apiRegister,
+} from '../api/auth'
 import {
   updateAvatar as apiUpdateAvatar,
   removeAvatar as apiRemoveAvatar,
   updateTeamMembers as apiUpdateTeamMembers,
 } from '../api/users'
-import { clearToken, getToken, setToken } from '../api/client'
+import {
+  clearAuthTokens,
+  getRefreshToken,
+  getToken,
+  setAuthTokens,
+} from '../api/client'
 import type { LoginPayload, RegisterPayload, User } from '../api/types'
 
 interface AuthContextValue {
@@ -50,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => {
         if (active) {
-          clearToken()
+          clearAuthTokens()
           setTokenState(null)
           setUser(null)
         }
@@ -65,7 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function login(payload: LoginPayload): Promise<User> {
     const res = await apiLogin(payload)
-    setToken(res.accessToken)
+    setAuthTokens(res.accessToken, res.refreshToken)
     setTokenState(res.accessToken)
     setUser(res.user)
     return res.user
@@ -73,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function register(payload: RegisterPayload): Promise<User> {
     const res = await apiRegister(payload)
-    setToken(res.accessToken)
+    setAuthTokens(res.accessToken, res.refreshToken)
     setTokenState(res.accessToken)
     setUser(res.user)
     return res.user
@@ -98,7 +108,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   function logout(): void {
-    clearToken()
+    // Best-effort: trek de refresh-familie server-side in; lokaal hoe dan ook wissen.
+    void apiLogout(getRefreshToken()).catch(() => {})
+    clearAuthTokens()
     setTokenState(null)
     setUser(null)
   }

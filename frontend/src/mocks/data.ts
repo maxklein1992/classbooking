@@ -459,7 +459,7 @@ export const mock = {
       createdAt: new Date().toISOString(),
     }
     localStorage.setItem(USER_KEY, JSON.stringify(user))
-    return { accessToken: 'mock-token', user }
+    return { accessToken: 'mock-token', refreshToken: 'mock-refresh', user }
   },
 
   async register(payload: RegisterPayload): Promise<AuthResponse> {
@@ -474,7 +474,7 @@ export const mock = {
       createdAt: new Date().toISOString(),
     }
     localStorage.setItem(USER_KEY, JSON.stringify(user))
-    return { accessToken: 'mock-token', user }
+    return { accessToken: 'mock-token', refreshToken: 'mock-refresh', user }
   },
 
   async getMe(): Promise<User> {

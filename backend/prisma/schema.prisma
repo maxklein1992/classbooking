@@ -46,8 +46,27 @@ model User {
   teachingTrainings Training[]       @relation("TeachingTrainings")
   trainingSeries    TrainingSeries[] @relation("TrainerTrainingSeries")
   bookings          Booking[]
+  refreshTokens     RefreshToken[]
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
+}
+
+// Server-side opgeslagen refresh-tokens (gehasht). Maakt rotatie, intrekken
+// (logout) en diefstal-detectie mogelijk. Eén "familie" (familyId) hoort bij
+// één login-sessie; bij hergebruik van een al-geroteerde token trekken we de
+// hele familie in.
+model RefreshToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  familyId  String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([familyId])
 }
 
 model Training {
