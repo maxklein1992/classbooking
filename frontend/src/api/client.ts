@@ -10,18 +10,36 @@ export const API_URL =
 export const USE_MOCKS = (import.meta.env.VITE_USE_MOCKS ?? 'true') !== 'false'
 
 export const TOKEN_KEY = 'classbooking_token'
+export const REFRESH_KEY = 'classbooking_refresh'
 
 export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY)
 export const setToken = (token: string): void =>
   localStorage.setItem(TOKEN_KEY, token)
 export const clearToken = (): void => localStorage.removeItem(TOKEN_KEY)
 
+export const getRefreshToken = (): string | null =>
+  localStorage.getItem(REFRESH_KEY)
+export const setRefreshToken = (token: string): void =>
+  localStorage.setItem(REFRESH_KEY, token)
+export const clearRefreshToken = (): void =>
+  localStorage.removeItem(REFRESH_KEY)
+
+// Beide tokens tegelijk opslaan/wissen (na login, refresh of logout).
+export const setAuthTokens = (accessToken: string, refreshToken: string): void => {
+  setToken(accessToken)
+  setRefreshToken(refreshToken)
+}
+export const clearAuthTokens = (): void => {
+  clearToken()
+  clearRefreshToken()
+}
+
 export const api = axios.create({
   baseURL: API_URL,
   headers: { 'Content-Type': 'application/json' },
 })
 
-// Attach bearer token
+// Attach bearer (access) token
 api.interceptors.request.use((config) => {
   const token = getToken()
   if (token) {
@@ -30,17 +48,76 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-// On 401 clear token + redirect to login
+function redirectToLogin(): void {
+  const path = window.location.pathname
+  if (path !== '/login' && path !== '/register') {
+    window.location.assign('/login')
+  }
+}
+
+// Eén gedeelde refresh-call: gelijktijdige 401's wachten op dezelfde belofte,
+// zodat we niet meerdere keren tegelijk roteren (dat zou de rotatie-detectie
+// vals laten afgaan).
+let refreshPromise: Promise<string> | null = null
+
+async function refreshAccessToken(): Promise<string> {
+  if (!refreshPromise) {
+    const refreshToken = getRefreshToken()
+    if (!refreshToken) return Promise.reject(new Error('No refresh token'))
+    // Kale axios-call (buiten de interceptor) om recursie te vermijden.
+    refreshPromise = axios
+      .post<{ accessToken: string; refreshToken: string }>(
+        `${API_URL}/auth/refresh`,
+        { refreshToken },
+      )
+      .then(({ data }) => {
+        setAuthTokens(data.accessToken, data.refreshToken)
+        return data.accessToken
+      })
+      .finally(() => {
+        refreshPromise = null
+      })
+  }
+  return refreshPromise
+}
+
+// Op 401: probeer één keer stilletjes te verversen met de refresh-token en
+// herhaal het verzoek. Lukt dat niet, dan tokens wissen + naar login.
 api.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<ApiError>) => {
-    if (error.response?.status === 401) {
-      clearToken()
-      // Avoid redirect loop when already on login/register
-      const path = window.location.pathname
-      if (path !== '/login' && path !== '/register') {
-        window.location.assign('/login')
+  async (error: AxiosError<ApiError>) => {
+    const original = error.config as (typeof error.config & {
+      _retry?: boolean
+    }) | undefined
+    const status = error.response?.status
+    const url = original?.url ?? ''
+    const isAuthCall =
+      url.includes('/auth/login') ||
+      url.includes('/auth/register') ||
+      url.includes('/auth/refresh')
+
+    if (
+      status === 401 &&
+      original &&
+      !original._retry &&
+      !isAuthCall &&
+      getRefreshToken()
+    ) {
+      original._retry = true
+      try {
+        const newAccess = await refreshAccessToken()
+        original.headers?.set('Authorization', `Bearer ${newAccess}`)
+        return api(original)
+      } catch {
+        clearAuthTokens()
+        redirectToLogin()
+        return Promise.reject(error)
       }
+    }
+
+    if (status === 401) {
+      clearAuthTokens()
+      redirectToLogin()
     }
     return Promise.reject(error)
   },

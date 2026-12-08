@@ -26,3 +26,10 @@ export async function getMe(): Promise<User> {
   const { data } = await api.get<User>('/auth/me')
   return data
 }
+
+// Trekt de refresh-token-familie op de server in. Best-effort: de lokale
+// tokens worden hoe dan ook gewist door de aanroeper.
+export async function logout(refreshToken: string | null): Promise<void> {
+  if (USE_MOCKS || !refreshToken) return
+  await api.post('/auth/logout', { refreshToken })
+}

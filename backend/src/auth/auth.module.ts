@@ -16,7 +16,9 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         secret: config.get<string>('JWT_SECRET'),
-        signOptions: { expiresIn: '7d' },
+        // Korte access-token: een gestolen token is binnen 15 min waardeloos.
+        // Ingelogd blijven gaat via de refresh-token (HttpOnly-cookie).
+        signOptions: { expiresIn: '15m' },
       }),
     }),
   ],
