@@ -48,5 +48,24 @@ services:
     ports:
       - "${WEB_PORT:-8080}:80"
 
+  # TLS-terminatie voor de API: Caddy met DuckDNS (DNS-01, geen poort 80 nodig).
+  # Zie caddy/Dockerfile + caddy/Caddyfile. Vereist API_DOMAIN + DUCKDNS_TOKEN.
+  caddy:
+    build:
+      context: ./caddy
+    restart: unless-stopped
+    depends_on:
+      - web
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?API_DOMAIN ontbreekt in .env}
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN:?DUCKDNS_TOKEN ontbreekt in .env}
+    ports:
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+
 volumes:
   db-data:
+  caddy-data:
+  caddy-config:

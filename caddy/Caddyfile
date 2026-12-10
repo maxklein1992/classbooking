@@ -1,0 +1,12 @@
+# TLS-terminatie voor de API. Caddy luistert op :443, haalt automatisch een
+# Let's Encrypt-certificaat op via de DuckDNS DNS-01-challenge en proxyt door
+# naar de bestaande web-container (nginx), die /api naar de backend routeert.
+#
+# API_DOMAIN en DUCKDNS_TOKEN komen uit de omgeving (zie docker-compose.prod.yml
+# en .env). Poort 80 blijft ongemoeid (van tennis-bot); DNS-01 heeft 'm niet nodig.
+{$API_DOMAIN} {
+	tls {
+		dns duckdns {$DUCKDNS_TOKEN}
+	}
+	reverse_proxy web:80
+}
