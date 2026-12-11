@@ -17,12 +17,7 @@ import {
   removeAvatar as apiRemoveAvatar,
   updateTeamMembers as apiUpdateTeamMembers,
 } from '../api/users'
-import {
-  clearAuthTokens,
-  getRefreshToken,
-  getToken,
-  setAuthTokens,
-} from '../api/client'
+import { clearToken, getToken, setToken } from '../api/client'
 import type { LoginPayload, RegisterPayload, User } from '../api/types'
 
 interface AuthContextValue {
@@ -60,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => {
         if (active) {
-          clearAuthTokens()
+          clearToken()
           setTokenState(null)
           setUser(null)
         }
@@ -75,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function login(payload: LoginPayload): Promise<User> {
     const res = await apiLogin(payload)
-    setAuthTokens(res.accessToken, res.refreshToken)
+    setToken(res.accessToken)
     setTokenState(res.accessToken)
     setUser(res.user)
     return res.user
@@ -83,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function register(payload: RegisterPayload): Promise<User> {
     const res = await apiRegister(payload)
-    setAuthTokens(res.accessToken, res.refreshToken)
+    setToken(res.accessToken)
     setTokenState(res.accessToken)
     setUser(res.user)
     return res.user
@@ -108,9 +103,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   function logout(): void {
-    // Best-effort: trek de refresh-familie server-side in; lokaal hoe dan ook wissen.
-    void apiLogout(getRefreshToken()).catch(() => {})
-    clearAuthTokens()
+    // Best-effort: trek de refresh-familie server-side in (cookie gaat mee);
+    // de lokale access-token hoe dan ook wissen.
+    void apiLogout().catch(() => {})
+    clearToken()
     setTokenState(null)
     setUser(null)
   }

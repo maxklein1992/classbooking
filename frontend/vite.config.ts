@@ -7,7 +7,7 @@ import react from '@vitejs/plugin-react'
 const securityHeaders = {
   'X-Frame-Options': 'DENY',
   'Content-Security-Policy':
-    "frame-ancestors 'none'; connect-src 'self' http://localhost:3001 ws://localhost:3000",
+    "frame-ancestors 'none'; connect-src 'self' ws://localhost:3000",
 }
 
 export default defineConfig({
@@ -16,6 +16,15 @@ export default defineConfig({
     port: 3000,
     strictPort: true,
     headers: securityHeaders,
+    // Same-origin in dev: de frontend praat met /api en Vite proxyt door naar
+    // de backend. Zo werken de auth-cookies (SameSite=Strict) net als in prod,
+    // waar Vercel /api doorproxyt. Cookies worden door de proxy meegestuurd.
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+      },
+    },
   },
   preview: {
     port: 3000,
