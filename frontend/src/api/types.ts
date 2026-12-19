@@ -87,7 +87,6 @@ export interface Booking {
 // Auth
 export interface AuthResponse {
   accessToken: string
-  refreshToken: string
   user: User
 }
 

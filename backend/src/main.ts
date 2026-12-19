@@ -4,6 +4,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { json, urlencoded } from 'express';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
@@ -21,6 +22,9 @@ async function bootstrap() {
   // Achter de nginx-proxy: vertrouw X-Forwarded-For zodat rate-limiting het
   // echte client-IP ziet i.p.v. dat van de proxy.
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
+
+  // Leest cookies in req.cookies (o.a. de HttpOnly refresh-token + csrf-token).
+  app.use(cookieParser());
 
   app.setGlobalPrefix('api');
 

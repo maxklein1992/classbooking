@@ -27,9 +27,10 @@ export async function getMe(): Promise<User> {
   return data
 }
 
-// Trekt de refresh-token-familie op de server in. Best-effort: de lokale
-// tokens worden hoe dan ook gewist door de aanroeper.
-export async function logout(refreshToken: string | null): Promise<void> {
-  if (USE_MOCKS || !refreshToken) return
-  await api.post('/auth/logout', { refreshToken })
+// Trekt de refresh-token-familie op de server in. De refresh-token gaat mee
+// als HttpOnly-cookie; de server wist de cookies. Best-effort: de lokale
+// access-token wordt hoe dan ook gewist door de aanroeper.
+export async function logout(): Promise<void> {
+  if (USE_MOCKS) return
+  await api.post('/auth/logout')
 }

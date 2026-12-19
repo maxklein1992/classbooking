@@ -2,48 +2,48 @@ import axios, { AxiosError } from 'axios'
 import i18n from '../i18n'
 import type { ApiError } from './types'
 
-export const API_URL =
-  import.meta.env.VITE_API_URL ?? 'http://localhost:3001/api'
+export const API_URL = import.meta.env.VITE_API_URL ?? '/api'
 
 // Dummy-data modus: standaard AAN zodat de app werkt zonder backend.
 // Zet VITE_USE_MOCKS=false om de echte NestJS-API te gebruiken.
 export const USE_MOCKS = (import.meta.env.VITE_USE_MOCKS ?? 'true') !== 'false'
 
 export const TOKEN_KEY = 'classbooking_token'
-export const REFRESH_KEY = 'classbooking_refresh'
 
+// Alleen de kortlevende access-token staat (nog) in localStorage. De
+// refresh-token zit in een HttpOnly-cookie die de browser automatisch
+// meestuurt; JavaScript kan hem niet lezen (bescherming tegen XSS-diefstal).
 export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY)
 export const setToken = (token: string): void =>
   localStorage.setItem(TOKEN_KEY, token)
 export const clearToken = (): void => localStorage.removeItem(TOKEN_KEY)
 
-export const getRefreshToken = (): string | null =>
-  localStorage.getItem(REFRESH_KEY)
-export const setRefreshToken = (token: string): void =>
-  localStorage.setItem(REFRESH_KEY, token)
-export const clearRefreshToken = (): void =>
-  localStorage.removeItem(REFRESH_KEY)
-
-// Beide tokens tegelijk opslaan/wissen (na login, refresh of logout).
-export const setAuthTokens = (accessToken: string, refreshToken: string): void => {
-  setToken(accessToken)
-  setRefreshToken(refreshToken)
-}
-export const clearAuthTokens = (): void => {
-  clearToken()
-  clearRefreshToken()
+// CSRF double-submit: de server zet een (niet-HttpOnly) csrf-cookie; wij lezen
+// die en echoën 'm in de X-CSRF-Token-header op /auth/refresh en /auth/logout.
+const CSRF_COOKIE = 'csrf_token'
+export const getCsrfToken = (): string | null => {
+  const match = document.cookie.match(
+    new RegExp('(?:^|; )' + CSRF_COOKIE + '=([^;]*)'),
+  )
+  return match ? decodeURIComponent(match[1]) : null
 }
 
 export const api = axios.create({
   baseURL: API_URL,
   headers: { 'Content-Type': 'application/json' },
+  // Stuur de auth-cookies (refresh + csrf) mee bij elk verzoek.
+  withCredentials: true,
 })
 
-// Attach bearer (access) token
+// Attach bearer (access) token + CSRF-header
 api.interceptors.request.use((config) => {
   const token = getToken()
   if (token) {
     config.headers.set('Authorization', `Bearer ${token}`)
+  }
+  const csrf = getCsrfToken()
+  if (csrf) {
+    config.headers.set('X-CSRF-Token', csrf)
   }
   return config
 })
@@ -62,16 +62,20 @@ let refreshPromise: Promise<string> | null = null
 
 async function refreshAccessToken(): Promise<string> {
   if (!refreshPromise) {
-    const refreshToken = getRefreshToken()
-    if (!refreshToken) return Promise.reject(new Error('No refresh token'))
-    // Kale axios-call (buiten de interceptor) om recursie te vermijden.
+    // Kale axios-call (buiten de interceptor) om recursie te vermijden. De
+    // refresh-token gaat automatisch mee als HttpOnly-cookie; we sturen alleen
+    // de CSRF-header mee. withCredentials zorgt dat de cookie wordt verstuurd.
     refreshPromise = axios
-      .post<{ accessToken: string; refreshToken: string }>(
+      .post<{ accessToken: string }>(
         `${API_URL}/auth/refresh`,
-        { refreshToken },
+        {},
+        {
+          withCredentials: true,
+          headers: { 'X-CSRF-Token': getCsrfToken() ?? '' },
+        },
       )
       .then(({ data }) => {
-        setAuthTokens(data.accessToken, data.refreshToken)
+        setToken(data.accessToken)
         return data.accessToken
       })
       .finally(() => {
@@ -101,7 +105,7 @@ api.interceptors.response.use(
       original &&
       !original._retry &&
       !isAuthCall &&
-      getRefreshToken()
+      getToken()
     ) {
       original._retry = true
       try {
@@ -109,14 +113,14 @@ api.interceptors.response.use(
         original.headers?.set('Authorization', `Bearer ${newAccess}`)
         return api(original)
       } catch {
-        clearAuthTokens()
+        clearToken()
         redirectToLogin()
         return Promise.reject(error)
       }
     }
 
     if (status === 401) {
-      clearAuthTokens()
+      clearToken()
       redirectToLogin()
     }
     return Promise.reject(error)
