@@ -1,0 +1,24 @@
+# Aparte Postgres puur voor de E2E-tests (Playwright).
+# Draait op poort 5433 met een eigen volume, zodat je dev-database (5432)
+# en dev-data nooit vervuild raken door tests.
+services:
+  db-test:
+    image: postgres:16-alpine
+    container_name: classbooking-db-test
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: classbooking
+      POSTGRES_PASSWORD: classbooking
+      POSTGRES_DB: classbooking
+    ports:
+      - "5433:5432"
+    volumes:
+      - classbooking-db-test-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U classbooking"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  classbooking-db-test-data:
