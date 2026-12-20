@@ -13,9 +13,17 @@
     "dev:frontend": "npm run dev -w frontend",
     "build": "npm run build -w backend && npm run build -w frontend",
     "db:up": "docker compose up -d",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "e2e:db:up": "docker compose -f docker-compose.test.yml up -d --wait",
+    "e2e:db:down": "docker compose -f docker-compose.test.yml down",
+    "e2e:db:reset": "cd backend && DATABASE_URL='postgresql://classbooking:classbooking@localhost:5433/classbooking?schema=public' npx prisma migrate reset --force --skip-generate",
+    "e2e:setup": "npm run e2e:db:up && npm run e2e:db:reset",
+    "e2e:ui": "playwright test --ui",
+    "e2e": "playwright test",
+    "e2e:report": "playwright show-report"
   },
   "devDependencies": {
+    "@playwright/test": "^1.49.0",
     "concurrently": "^9.1.0"
   },
   "overrides": {
