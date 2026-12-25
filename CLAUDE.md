@@ -46,5 +46,6 @@
   (bv. "4 trainingen"), maar op zichtbaar/afwezig.
 
 ## Conventies
+- GitHub-issues en pull requests (titel én body) altijd in het Engels.
 - Security-werk heet "Security issue N" (oplopend) in issues/PR-titels.
 - Access token in localStorage; refresh token in HttpOnly-cookie + CSRF.
