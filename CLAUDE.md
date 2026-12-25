@@ -14,6 +14,7 @@
 - Commit en push alleen als ik erom vraag.
 - Nooit direct naar `main` committen of pushen. Werk op een aparte branch en open
   een PR.
+- Merge PR's nooit zelf; dat doe ik. Open de PR en laat 'm staan voor review.
 - Geen bestanden met secrets committen (.env, credentials, settings.local.json).
 
 ## Toon
@@ -33,6 +34,15 @@
 - `npm run e2e` — Playwright-suite headless. `npm run e2e:ui` voor de UI-mode,
   `npm run e2e:report` voor het laatste rapport.
 
+## Database (Prisma)
+- Schema: `backend/prisma/schema.prisma`. Draai vanuit `backend/`.
+- Migratie maken: `npm run prisma:migrate -- --name <beschrijving>` (= `prisma
+  migrate dev`); genereert de client en past de dev-DB aan. Daarna
+  `npm run prisma:generate` als de types niet automatisch bijwerken.
+- Demo-data: `npm run db:seed` (`prisma/seed.ts`). De e2e-reset seedt apart tegen
+  de test-DB (zie hieronder).
+- Commit de gegenereerde migratiemap (`prisma/migrations/`) mee in de PR.
+
 ## E2E-tests (Playwright) — let op
 - Eigen test-database in `docker-compose.test.yml` op poort **5433**, los van dev.
 - Er wordt één keer per rol echt ingelogd in `e2e/auth.setup.ts`; de sessie wordt
@@ -44,6 +54,27 @@
   zijn op Nederlandse teksten.
 - Tests delen de DB en resetten niet tussen specs: assert niet op absolute totalen
   (bv. "4 trainingen"), maar op zichtbaar/afwezig.
+
+## Domein & rollen
+- Twee rollen (`Role`): `USER` boekt trainingen, `TRAINER` maakt ze aan en beheert
+  ze. Trainersroutes/-acties zijn alleen voor `TRAINER`.
+- Kernbegrippen: een **training** (los of in een `TrainingSeries`) met een `Sport`
+  (`BOXING`, `FOOTVOLLEY`, `YOGA`, `HIIT`, `SPINNING`, `OTHER`) en optioneel
+  `Level`; een **boeking** (`Booking`) met status `CONFIRMED` of `CANCELLED`.
+- Gebruik deze Engelse enum-waarden in code/queries; de UI-teksten zijn vertaald
+  (NL/EN/PT via i18next), de data niet.
+
+## Deploy (productie)
+- Backend draait in Docker op een gedeelde Hetzner-VPS (naast een ander project).
+  Redeploy = rsync naar de serverdir (zonder node_modules/dist/.git/.env) +
+  `docker compose -f docker-compose.prod.yml up -d --build`. **Raak de containers
+  van het andere project en poort 80 nooit aan.** Secrets staan in de server-`.env`,
+  niet in de repo.
+- Frontend draait op Vercel; deploy vanuit `frontend/` met
+  `npx vercel deploy --prod`. `/api` wordt via DuckDNS + Caddy (TLS) doorgezet naar
+  de backend.
+- Host, IP, SSH- en domeindetails staan niet in de repo; zie de ops-notities /
+  projectgeheugen.
 
 ## Conventies
 - GitHub-issues en pull requests (titel én body) altijd in het Engels.
